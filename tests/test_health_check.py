@@ -1,0 +1,95 @@
+import os
+import sys
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+import health_check as H
+
+NOW = datetime(2026, 11, 29, 19, 23, 0, tzinfo=timezone.utc)
+BASE = "https://example"
+
+
+def getter(files):
+    def get(url, api):
+        key = url.split("?")[0]
+        if key not in files:
+            raise OSError("404")
+        return files[key]
+    return get
+
+
+def test_parse_time_forms():
+    assert H.parse_time("2026-11-29T19:12Z") == datetime(2026, 11, 29, 19, 12, tzinfo=timezone.utc)
+    assert H.parse_time("2026-11-29T21:12:30.5+02:00").hour == 19
+    assert H.parse_time({"icon_eu": "2026-11-29T12:00:00Z", "aladin": "2026-11-29T06:00:00Z"}).hour == 12
+    assert H.parse_time(None) is None
+
+
+def test_max_age():
+    c = {"id": "a", "project": "p", "name": "n", "url": "/f.json", "field": "fetched_at", "max_age_min": 90}
+    ok = H.evaluate(c, NOW, getter({BASE + "/f.json": {"fetched_at": "2026-11-29T18:00:00Z"}}), BASE)
+    assert ok["status"] == "ok" and ok["age_min"] == 83
+    bad = H.evaluate(c, NOW, getter({BASE + "/f.json": {"fetched_at": "2026-11-29T17:50:00Z"}}), BASE)
+    assert bad["status"] == "problem" and "93 мин" in bad["detail"]
+
+
+def test_unreadable_and_missing_field():
+    c = {"id": "a", "project": "p", "name": "n", "url": "/f.json", "field": "created", "max_age_min": 90}
+    assert H.evaluate(c, NOW, getter({}), BASE)["status"] == "problem"
+    r = H.evaluate(c, NOW, getter({BASE + "/f.json": {"x": 1}}), BASE)
+    assert r["status"] == "problem" and "created" in r["detail"]
+
+
+def test_daily_deadline_and_errors():
+    c = {"id": "fog", "project": "p", "name": "n", "url": "/fog.json", "field": "created",
+         "daily": {"after_utc": "18:00", "deadline_utc": "20:30"}, "errors_in": "airports"}
+    yesterday = {BASE + "/fog.json": {"created": "2026-11-28T18:15:00Z", "airports": {"LBSF": {}}}}
+    assert H.evaluate(c, NOW, getter(yesterday), BASE)["status"] == "ok"          # before 20:30
+    late = NOW.replace(hour=20, minute=45)
+    assert H.evaluate(c, late, getter(yesterday), BASE)["status"] == "problem"    # after 20:30, still old
+    today = {BASE + "/fog.json": {"created": "2026-11-29T18:15:00Z", "airports": {"LBGO": {"error": "x"}}}}
+    r = H.evaluate(c, late, getter(today), BASE)
+    assert r["status"] == "problem" and "LBGO" in r["detail"]
+
+
+def test_month_branch_falls_back_to_previous():
+    c = {"id": "b", "project": "p", "name": "n", "max_age_min": 100,
+         "branch": {"repo": "o/r", "name": "archive-{YYYY-MM}"}}
+    first = datetime(2026, 12, 1, 0, 30, tzinfo=timezone.utc)
+    files = {H.API + "/repos/o/r/branches/archive-2026-11":
+             {"commit": {"commit": {"committer": {"date": "2026-11-30T23:42:00Z"}}}}}
+    r = H.evaluate(c, first, getter(files), BASE)
+    assert r["status"] == "ok" and r["where"].endswith("archive-2026-11")
+
+
+class FakeIssues:
+    def __init__(self, open_):
+        self.open_, self.calls = open_, []
+
+    def ensure_label(self):
+        pass
+
+    def open_by_title(self):
+        return dict(self.open_)
+
+    def call(self, method, path, data=None):
+        self.calls.append((method, path, data))
+        return {"number": 7}
+
+
+def test_sync_issues_transitions():
+    res = [{"id": "a", "project": "p", "name": "n", "status": "problem", "detail": "d"},
+           {"id": "b", "project": "p", "name": "n", "status": "problem", "detail": "d"},
+           {"id": "c", "project": "p", "name": "n", "status": "ok", "time": "t", "age_min": 5}]
+    fi = FakeIssues({"health: b": 3, "health: c": 4})
+    acts = H.sync_issues(res, NOW, fi)
+    assert acts == [("opened", "a", 7), ("updated", "b", 3), ("closed", "c", 4)]
+    assert ("PATCH", "/issues/4", {"state": "closed", "state_reason": "completed"}) in fi.calls
+
+
+def test_write_state(tmp_path):
+    res = [{"id": "a", "status": "ok", "age_min": 3}, {"id": "b", "status": "problem", "age_min": None}]
+    doc = H.write_state(tmp_path, res, NOW)
+    assert doc["ok"] is False
+    line = (tmp_path / "history" / "2026-11.jsonl").read_text().strip()
+    assert '"problems": ["b"]' in line
