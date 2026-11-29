@@ -84,6 +84,8 @@ def test_sync_issues_transitions():
     fi = FakeIssues({"health: b": 3, "health: c": 4})
     acts = H.sync_issues(res, NOW, fi)
     assert acts == [("opened", "a", 7), ("updated", "b", 3), ("closed", "c", 4)]
+    opened = [c for c in fi.calls if c[0] == "POST" and c[1] == "/issues"][0]
+    assert opened[2]["assignees"] == ["ilianrvd"]
     assert ("PATCH", "/issues/4", {"state": "closed", "state_reason": "completed"}) in fi.calls
 
 
