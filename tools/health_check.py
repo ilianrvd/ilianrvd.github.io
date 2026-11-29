@@ -24,6 +24,7 @@ Z = "%Y-%m-%dT%H:%M:%SZ"
 UA = "portal-health/1.0 (+https://github.com/ilianrvd/ilianrvd.github.io)"
 API = "https://api.github.com"
 LABEL = "health"
+ASSIGNEE = "ilianrvd"      # an assignee is always notified, with or without Watch
 TITLE = "health: {}"
 
 
@@ -194,7 +195,8 @@ def sync_issues(results, now, issues):
         title = TITLE.format(r["id"])
         num = open_.get(title)
         if r["status"] != "ok" and num is None:
-            n = issues.call("POST", "/issues", {"title": title, "body": body(r, now), "labels": [LABEL]})["number"]
+            n = issues.call("POST", "/issues", {"title": title, "body": body(r, now), "labels": [LABEL],
+                                                "assignees": [ASSIGNEE]})["number"]
             actions.append(("opened", r["id"], n))
         elif r["status"] != "ok":
             issues.call("PATCH", f"/issues/{num}", {"body": body(r, now)})
