@@ -25,7 +25,7 @@
     },
     {
       "id": "airport-nowcast",
-      "name": {"bg": "Летищна прогноза", "en": "Airport forecast"},
+      "name": {"bg": "Летищна прогноза и прогноза по маршрут", "en": "Airport and route forecast"},
       "short": {"bg": "Пет летища, таблица 0–12 ч", "en": "Five airports, 0–12 h table"},
       "description": {
         "bg": "Таблица 0–12 ч за LBSF, LBBG, LBWN, LBPD и LBGO. Тръгва от METAR и преминава към моделите. Не е TAF.",
@@ -78,7 +78,7 @@
     },
     {
       "id": "fog-model-bulgaria",
-      "name": {"bg": "fog-model-bulgaria", "en": "fog-model-bulgaria"},
+      "name": {"bg": "Нощна мъгла на летищата (1D модел)", "en": "Overnight airport fog (1D model)"},
       "short": {"bg": "1D модел на мъгла, нощта", "en": "1D fog model, overnight"},
       "description": {
         "bg": "Едномерен модел на мъгла за петте летища, от 18 до 07 UTC. Експериментален.",
@@ -98,7 +98,7 @@
     },
     {
       "id": "fognowcast",
-      "name": {"bg": "Станции по пътищата (НТУ) и условия за мъгла", "en": "Road stations (NTU) and fog conditions"},
+      "name": {"bg": "Метеостанции от пътищата и условия за мъгла", "en": "Road weather stations and fog conditions"},
       "short": {"bg": "Станции на НТУ, условия за мъгла 0–6 ч", "en": "NTU stations, fog conditions 0–6 h"},
       "description": {
         "bg": "Наблюдения от пътните станции на НТУ и некалибрирана прогноза 0–6 ч: точки и площи с условия за мъгла (модел ICON-EU + корекция от наблюденията). Не е вероятност за мъгла: картата показва условия, не прогноза за мъгла.",
