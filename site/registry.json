@@ -1,12 +1,12 @@
 {
   "schema": "portal.registry/1.0",
-  "generated_at": "2026-11-26T04:00:00Z",
+  "generated_at": "2026-11-30T19:40:00Z",
   "source": "ilianrvd.github.io",
   "base": "https://ilianrvd.github.io",
   "projects": [
     {
       "id": "nowcasting-public",
-      "name": {"bg": "nowcasting-public", "en": "nowcasting-public"},
+      "name": {"bg": "Радарен nowcasting", "en": "Radar nowcasting"},
       "short": {"bg": "Радар, мълнии, конвекция, 0–6 ч", "en": "Radar, lightning, convection, 0–6 h"},
       "description": {
         "bg": "Композит от радарите на Румъния и ИАБГ (април – октомври), мълнии от MTG LI, екстраполация до 60 мин и смесване с ICON-EU до 6 ч.",
@@ -25,7 +25,7 @@
     },
     {
       "id": "airport-nowcast",
-      "name": {"bg": "airport-nowcast", "en": "airport-nowcast"},
+      "name": {"bg": "Летищна прогноза", "en": "Airport forecast"},
       "short": {"bg": "Пет летища, таблица 0–12 ч", "en": "Five airports, 0–12 h table"},
       "description": {
         "bg": "Таблица 0–12 ч за LBSF, LBBG, LBWN, LBPD и LBGO. Тръгва от METAR и преминава към моделите. Не е TAF.",
@@ -58,7 +58,7 @@
     },
     {
       "id": "multiconvect",
-      "name": {"bg": "MultiConvect", "en": "MultiConvect"},
+      "name": {"bg": "Конвективна прогноза", "en": "Convective forecast"},
       "short": {"bg": "Конвекция от ICON-EU, GFS, IFS", "en": "Convection from ICON-EU, GFS, IFS"},
       "description": {
         "bg": "ICON-EU е водещ модел, GFS и IFS потвърждават. HIGH означава съгласие на трите модела.",
@@ -98,7 +98,7 @@
     },
     {
       "id": "fognowcast",
-      "name": {"bg": "fogNowcast", "en": "fogNowcast"},
+      "name": {"bg": "Станции по пътищата (НТУ) и условия за мъгла", "en": "Road stations (NTU) and fog conditions"},
       "short": {"bg": "Станции на НТУ, условия за мъгла 0–6 ч", "en": "NTU stations, fog conditions 0–6 h"},
       "description": {
         "bg": "Наблюдения от пътните станции на НТУ и некалибрирана прогноза 0–6 ч: точки и площи с условия за мъгла (модел ICON-EU + корекция от наблюденията). Не е вероятност за мъгла: картата показва условия, не прогноза за мъгла.",
