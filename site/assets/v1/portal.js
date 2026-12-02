@@ -10,7 +10,7 @@
 
   var I18N = {
     bg: {
-      title: "Nowcasting България", subtitle: "Общ вход към личните прогностични проекти",
+      title: "Nowcasting България", subtitle: "Експериментален проект. Не е за оперативна употреба",
       projects: "Проекти", openNew: "Отвори в нов прозорец", openShort: "Отвори ↗", cadence: "Обновяване", run: "Рън",
       sources: "Източници", files: "Файлове", code: "Код", freshTitle: "Свежест на данните", details: "Подробности",
       lg1: "до cadence + 15 мин", lg2: "до 2 × cadence + 15 мин", lg3: "по-старо или няма данни", lg4: "чернова",
@@ -23,7 +23,7 @@
       notConfirmed: "не е потвърдено"
     },
     en: {
-      title: "Nowcasting Bulgaria", subtitle: "One entry point to personal forecasting projects",
+      title: "Nowcasting Bulgaria", subtitle: "Experimental project. Not for operational use",
       projects: "Projects", openNew: "Open in a new window", openShort: "Open ↗", cadence: "Updates", run: "Run",
       sources: "Sources", files: "Files", code: "Code", freshTitle: "Data freshness", details: "Details",
       lg1: "within cadence + 15 min", lg2: "within 2 × cadence + 15 min", lg3: "older, or no data", lg4: "draft",
