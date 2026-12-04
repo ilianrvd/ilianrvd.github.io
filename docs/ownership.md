@@ -4,7 +4,9 @@
 
 | Източник | Собственик | Бележка |
 |---|---|---|
-| ICON-EU, GFS, IFS: GRIB мрежи | MultiConvect | Решено 25.11.2026. `latest_points.json`: ICON-EU по 26 точки (5 летища и 21 станции на НТУ), f000–f030, на всеки рън 00/06/12/18; публикуването на живо още не е потвърдено. Архив в клон `archive-points`. nowcasting-public и airport-nowcast още теглят ICON-EU от DWD сами. Преминават към MultiConvect, когато той публикува нужните полета на всеки рън. |
+| ICON-EU: живи GRIB от DWD (`/weather/nwp/v1/m/`, нативна мрежа) | airport-nowcast | Решено 04.12.2026. След 30.11.2026 DWD спря регулярната мрежа на ICON-EU (стария път `/weather/nwp/icon-eu/grib/`), а новият поток е само на нативна мрежа и без VIS. Общият модул `icon_native.py` превръща към мрежа 0.0625° за България. nowcasting-public и MultiConvect ползват същия модул. |
+| GFS, IFS: GRIB мрежи | MultiConvect | Решено 25.11.2026. `latest_points.json` (26 точки: 5 летища и 21 станции на НТУ, f000–f030, на всеки рън 00/06/12/18), архив в клон `archive-points`. |
+| Видимост: MOSMIX_L от DWD | airport-nowcast | Решено 03.12.2026. Заменя VIS от ICON-EU за LBSF, LBWN, LBBG и LBPD (`output/mosmix.json`). LBGO няма станция в MOSMIX: видимостта там е средно от ALADIN и IFS (точки от Open-Meteo). MultiConvect чете видимостта за LBSF от airport-nowcast. |
 | IFS, GFS, ALADIN: точки от Open-Meteo | airport-nowcast | ALADIN и ICON се кешират, IFS и GFS се теглят при всяко пускане. |
 | ICON-EU: профили от Open-Meteo | fog-model-bulgaria | |
 | IFS, ICON-EU, GFS: исторически прогнози от Open-Meteo | fogNowcast | Решено 28.11.2026. Клон `archive-openmeteo`, от 2022 (ICON-EU от 2022-11-24, IFS по прогони от 2024-03-14), околност 3×3 само октомври – април. Дневно дотегляне 04:37 UTC до запълване. Живите прогони след 2026-10-28 архивира airport-nowcast. |
