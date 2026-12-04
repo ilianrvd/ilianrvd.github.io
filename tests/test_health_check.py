@@ -72,21 +72,61 @@ class FakeIssues:
     def open_by_title(self):
         return dict(self.open_)
 
+    def close(self, num, comment):
+        self.calls.append(("close", num, comment))
+
     def call(self, method, path, data=None):
         self.calls.append((method, path, data))
         return {"number": 7}
 
 
-def test_sync_issues_transitions():
-    res = [{"id": "a", "project": "p", "name": "n", "status": "problem", "detail": "d"},
-           {"id": "b", "project": "p", "name": "n", "status": "problem", "detail": "d"},
-           {"id": "c", "project": "p", "name": "n", "status": "ok", "time": "t", "age_min": 5}]
-    fi = FakeIssues({"health: b": 3, "health: c": 4})
-    acts = H.sync_issues(res, NOW, fi)
-    assert acts == [("opened", "a", 7), ("updated", "b", 3), ("closed", "c", 4)]
-    opened = [c for c in fi.calls if c[0] == "POST" and c[1] == "/issues"][0]
-    assert opened[2]["assignees"] == ["ilianrvd"]
-    assert ("PATCH", "/issues/4", {"state": "closed", "state_reason": "completed"}) in fi.calls
+def _res(**st):
+    return [{"id": k, "project": "p", "name": "n", "status": v, "detail": "d", "time": "t", "age_min": 5}
+            for k, v in st.items()]
+
+
+def test_first_problem_opens_one_assigned_issue():
+    fi = FakeIssues({})
+    acts = H.sync_issues(_res(a="problem", b="problem", c="ok"), NOW, fi)
+    assert acts == [("opened", "all", 7)]
+    post = fi.calls[0]
+    assert post[:2] == ("POST", "/issues") and post[2]["title"] == H.TITLE_ALL
+    assert post[2]["assignees"] == ["ilianrvd"] and post[2]["body"].count("| p |") == 2
+
+
+def test_second_problem_only_edits_the_open_issue():
+    fi = FakeIssues({H.TITLE_ALL: 3})
+    acts = H.sync_issues(_res(a="problem", b="problem"), NOW, fi, {"a": "2026-12-03T19:44:00Z"})
+    assert acts == [("updated", "all", 3)]
+    assert [c[0] for c in fi.calls] == ["PATCH"]                    # no new issue, no comment
+    assert "2026-12-03T19:44:00Z" in fi.calls[0][2]["body"]
+
+
+def test_recovery_closes_and_ok_does_nothing_when_nothing_open():
+    fi = FakeIssues({H.TITLE_ALL: 3})
+    assert H.sync_issues(_res(a="ok"), NOW, fi) == [("closed", "all", 3)]
+    assert fi.calls[0][0] == "close"
+    fi = FakeIssues({})
+    assert H.sync_issues(_res(a="ok"), NOW, fi) == [] and fi.calls == []
+
+
+def test_legacy_per_check_issues_are_closed_once():
+    fi = FakeIssues({"health: multiconvect/run": 19, "health: multiconvect/archive-points": 20})
+    acts = H.sync_issues(_res(a="problem"), NOW, fi)
+    assert acts[0] == ("opened", "all", 7)
+    assert [a[:2] for a in acts[1:]] == [("closed-legacy", "all")] * 2
+    assert fi.calls[1][0] == "close" and "#7" in fi.calls[1][2]
+
+
+def test_problem_since_streak(tmp_path):
+    (tmp_path / "history").mkdir()
+    rows = [{"t": "2026-12-03T10:00:00Z", "problems": ["a"]}, {"t": "2026-12-03T11:00:00Z", "problems": []},
+            {"t": "2026-12-03T12:00:00Z", "problems": ["a"]}, {"t": "2026-12-03T13:00:00Z", "problems": ["a", "b"]}]
+    import json
+    (tmp_path / "history" / "2026-12.jsonl").write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    assert H.problem_since(tmp_path, "a", NOW) == "2026-12-03T12:00:00Z"
+    assert H.problem_since(tmp_path, "b", NOW) == "2026-12-03T13:00:00Z"
+    assert H.problem_since(tmp_path, "zz", NOW) == NOW.strftime(H.Z)
 
 
 def test_write_state(tmp_path):
