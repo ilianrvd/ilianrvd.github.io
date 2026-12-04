@@ -4,8 +4,9 @@ Reads health/checks.json, fetches each file from Pages (cache-busted) or each br
 compares the age of the time field with the threshold and writes:
   <state>/health.json          - the result of this run;
   <state>/history/YYYY-MM.jsonl - one line per run (for the daily summary and repeated problems).
-With --issues it opens one issue per check on ok -> problem (GitHub e-mails the repo owner), edits the
-body while the problem lasts (no new e-mail) and closes it with a comment on recovery.
+With --issues: while any check has a problem there is ONE common issue "health: проблеми с данните",
+assigned to the owner. It is opened once; while it stays open only its text is edited (no comments, so no
+new notifications); it is closed with a comment when all checks are ok.
 Usage: python tools/health_check.py --checks health/checks.json --state <dir> [--issues]
 """
 import argparse
@@ -25,7 +26,7 @@ UA = "portal-health/1.0 (+https://github.com/ilianrvd/ilianrvd.github.io)"
 API = "https://api.github.com"
 LABEL = "health"
 ASSIGNEE = "ilianrvd"      # an assignee is always notified, with or without Watch
-TITLE = "health: {}"
+TITLE_ALL = "health: проблеми с данните"
 
 
 def parse_time(v):
@@ -145,13 +146,34 @@ def write_state(state, results, now):
     return doc
 
 
-def body(r, now):
-    return (f"**{r['project']}: {r['name']}**\n\n"
-            f"- Състояние към {now.strftime(Z)}: {r['detail']}\n"
-            f"- Последно време: {r.get('time') or '—'}\n"
-            f"- Източник: {r.get('where') or '—'}\n\n"
-            "Отворено от проверката на час (`.github/workflows/health.yml`, `docs/health.md`). "
-            "Затваря се само, когато данните се възстановят.")
+def problem_since(state, cid, now):
+    """Start of the current unbroken run of problems for the check, from history/*.jsonl (the line of the first
+    problem run after the last ok one). Falls back to now."""
+    rows = []
+    for f in sorted((Path(state) / "history").glob("*.jsonl")):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                continue
+    since = None
+    for row in reversed(rows):
+        if cid not in row.get("problems", []):
+            break
+        since = row["t"]
+    return since or now.strftime(Z)
+
+
+def body_all(problems, since, now):
+    lines = [f"Състояние към {now.strftime(Z)}. Проблемни проверки: {len(problems)}.", "",
+             "| Проект | Проверка | От | Състояние | Последно време | Източник |", "|---|---|---|---|---|---|"]
+    for r in problems:
+        lines.append(f"| {r['project']} | {r['name']} | {since[r['id']]} | {r['detail']} | "
+                     f"{r.get('time') or '—'} | {r.get('where') or '—'} |")
+    lines += ["", "Едно общо issue (проверка на час, `.github/workflows/health.yml`, `docs/health.md`). "
+                  "Текстът се обновява при всяко пускане, без нови коментари и имейли. "
+                  "Затваря се само, когато всички проверки са наред."]
+    return "\n".join(lines)
 
 
 class Issues:
@@ -185,27 +207,39 @@ class Issues:
             if e.code != 422:            # 422 = already exists
                 raise
 
+    def close(self, num, comment):
+        self.call("POST", f"/issues/{num}/comments", {"body": comment})
+        self.call("PATCH", f"/issues/{num}", {"state": "closed", "state_reason": "completed"})
 
-def sync_issues(results, now, issues):
-    """ok -> problem: open; problem lasts: edit body; problem -> ok: comment and close. Returns actions."""
+
+def sync_issues(results, now, issues, since=None):
+    """One issue for all problems. No problems: nothing, or close it. Problems: open it if none is open,
+    otherwise only edit its text (no comment, so no new notification). Old per-check issues ("health: <id>")
+    are closed once. Returns actions."""
+    since = since or {}
     issues.ensure_label()
     open_ = issues.open_by_title()
+    main = open_.get(TITLE_ALL)
+    legacy = sorted(n for t, n in open_.items() if t.startswith("health: ") and t != TITLE_ALL)
+    problems = [r for r in results if r["status"] != "ok"]
     actions = []
-    for r in results:
-        title = TITLE.format(r["id"])
-        num = open_.get(title)
-        if r["status"] != "ok" and num is None:
-            n = issues.call("POST", "/issues", {"title": title, "body": body(r, now), "labels": [LABEL],
-                                                "assignees": [ASSIGNEE]})["number"]
-            actions.append(("opened", r["id"], n))
-        elif r["status"] != "ok":
-            issues.call("PATCH", f"/issues/{num}", {"body": body(r, now)})
-            actions.append(("updated", r["id"], num))
-        elif num is not None:
-            issues.call("POST", f"/issues/{num}/comments",
-                        {"body": f"Възстановено към {now.strftime(Z)}: последно време {r['time']}, на {r['age_min']} мин."})
-            issues.call("PATCH", f"/issues/{num}", {"state": "closed", "state_reason": "completed"})
-            actions.append(("closed", r["id"], num))
+    if problems:
+        sn = {r["id"]: since.get(r["id"], now.strftime(Z)) for r in problems}
+        text = body_all(problems, sn, now)
+        if main is None:
+            main = issues.call("POST", "/issues", {"title": TITLE_ALL, "body": text, "labels": [LABEL],
+                                                  "assignees": [ASSIGNEE]})["number"]
+            actions.append(("opened", "all", main))
+        else:
+            issues.call("PATCH", f"/issues/{main}", {"body": text})
+            actions.append(("updated", "all", main))
+        for n in legacy:
+            issues.close(n, f"Заменено от общото issue #{main}.")
+            actions.append(("closed-legacy", "all", n))
+    else:
+        for n in ([main] if main else []) + legacy:
+            issues.close(n, f"Всички проверки са наред към {now.strftime(Z)}.")
+            actions.append(("closed", "all", n))
     return actions
 
 
@@ -225,7 +259,8 @@ def main():
         print(f"{'OK ' if r['status'] == 'ok' else 'ПРОБЛЕМ'} {r['id']}: "
               f"{r['detail'] or ('на ' + str(r['age_min']) + ' мин')}")
     if a.issues:
-        for act, cid, n in sync_issues(results, now, Issues(a.repo, token)):
+        since = {r['id']: problem_since(a.state, r['id'], now) for r in results if r['status'] != 'ok'}
+        for act, cid, n in sync_issues(results, now, Issues(a.repo, token), since):
             print(f"issue #{n} {act}: {cid}")
     return 0     # a problem is reported by an issue, not by a failed run
 
