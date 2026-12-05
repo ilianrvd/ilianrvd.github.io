@@ -20,7 +20,8 @@
       updated: "Обновено", ago: "преди", min: "мин", h: "ч", d: "дни", every: "на всеки", daily: "веднъж дневно в",
       next: "следващо около", gated: "Страницата има парола.", live: "при всяко отваряне", liveNote: "Изгледът се смята в браузъра; свежестта е на летищната таблица.", noEmbed: "Проектът още няма страница.",
       noEmbedSub: "Засега се публикуват само данни. Файловете са в подробностите за проекта.", fromFallback: "без manifest.json, времето е от", dataTime: "данни за", consumes: "Зависи от", upTo: "до",
-      notConfirmed: "не е потвърдено"
+      notConfirmed: "не е потвърдено", inputOld: "стар вход", inputsOld: "Стари входове", notChecked: "не се проверява",
+      inputNote: "Възрастта е по data_time от manifest.json на проекта източник (по generated_at, ако няма data_time или това е рънът на модела)."
     },
     en: {
       title: "Nowcasting Bulgaria", subtitle: "Experimental project. Not for operational use",
@@ -33,7 +34,8 @@
       updated: "Updated", ago: "", min: "min", h: "h", d: "days", every: "every", daily: "once a day at",
       next: "next around", gated: "This page has a password.", live: "on every opening", liveNote: "This view is computed in the browser; freshness is that of the airport table.", noEmbed: "This project has no page yet.",
       noEmbedSub: "Only data is published for now. The files are listed in the project details.", fromFallback: "no manifest.json, time taken from", dataTime: "data for", consumes: "Depends on", upTo: "up to",
-      notConfirmed: "not confirmed"
+      notConfirmed: "not confirmed", inputOld: "stale input", inputsOld: "Stale inputs", notChecked: "not checked",
+      inputNote: "Age from data_time in the source project's manifest.json (generated_at if there is none or it is the model run)."
     }
   };
 
@@ -100,6 +102,25 @@
     return ageMin <= c + GRACE_MIN ? "green" : ageMin <= 2 * c + GRACE_MIN ? "yellow" : "red";
   }
 
+  // consumes[] entry → {time, mark}. The time is the producer's product in its own manifest.json:
+  // data_time (how old the data really is, e.g. METAR fetched_at, radar_time); generated_at when there is no
+  // data_time or when data_time is the model run (MultiConvect, fog-model-bulgaria: the run is hours old by design).
+  // green: age <= max_age_min; red: older, or the product has no time; gray: no limit or no manifest entry.
+  function inputState(x, now) {
+    var src = state.info[String(x.project).toLowerCase()];
+    var prod = null;
+    ((src && src.products) || []).forEach(function (q) { if (q.path === x.path) prod = q; });
+    if (!prod) return { time: null, mark: src && src.loading ? "wait" : "gray" };
+    var time = prod.dataTime && !prod.isRun ? prod.dataTime : prod.generated;
+    if (!x.max_age_min) return { time: time, mark: "gray" };
+    if (!time) return { time: null, mark: "red" };
+    return { time: time, mark: (now - time) / 60000 <= x.max_age_min ? "green" : "red" };
+  }
+
+  function staleInputs(info, now) {
+    return ((info && info.consumes) || []).filter(function (x) { return inputState(x, now).mark === "red"; });
+  }
+
   function load(p) {
     var info = state.info[p.id] || (state.info[p.id] = { loading: true });
     function getJson(path) {
@@ -118,8 +139,13 @@
       if (!r.generated) throw new Error("no generated_at");
       r.consumes = (m.consumes || []).filter(function (x) { return x && x.project && x.path; });
       r.embedMin = m.embed && typeof m.embed === "object" ? (+m.embed.min_height_px || 0) : 0;
+      // model run times of the manifest: a product whose data_time is one of them carries the run, not the data age
+      var runs = (m.run && typeof m.run === "object" ? Object.keys(m.run).map(function (k) { return m.run[k]; }) : [m.run])
+        .map(parseTime).filter(Boolean).map(function (d) { return d.getTime(); });
       r.products = (m.products || []).filter(function (x) { return x && x.path; }).map(function (x) {
+        var dt = parseTime(x.data_time);
         return {
+          isRun: !!dt && runs.indexOf(dt.getTime()) >= 0,
           id: x.id || x.path, path: x.path,
           generated: parseTime(x.generated_at) || r.generated,
           dataTime: parseTime(x.data_time),
@@ -181,6 +207,7 @@
     state.projects.forEach(function (p) {
       var info = state.info[p.id], f = freshness(p, info, now);
       var age = info && info.generated ? fmtAge((now - info.generated) / 60000) : (info && info.loading ? t("loading") : t("nodata"));
+      if (staleInputs(info, now).length) age += " · " + t("inputOld");
       var b = el("button", { type: "button", class: "tile", "aria-pressed": String(p.id === state.sel) }, [
         el("span", { class: "tile-head" }, [
           el("span", { class: "tile-name", text: loc(p.name) }),
@@ -230,6 +257,8 @@
     st.textContent = "";
     var lines = [el("b", { text: t(f === "wait" ? "loading" : f) }), el("span", { text: statusLine(p, info, f, now) })];
     if (info && info.via) lines.push(el("span", { class: "small", text: t("fromFallback") + " " + info.via }));
+    var old = v ? [] : staleInputs(info, now);
+    if (old.length) lines.push(el("span", { class: "small", text: t("inputsOld") + ": " + old.map(function (x) { return x.project + "/" + x.path; }).join(", ") }));
     if (p.gated) lines.push(el("span", { class: "small", text: t("gated") }));
     var v = curView(p);
     if (v && v.live) lines.push(el("span", { class: "small", text: t("liveNote") }));
@@ -255,10 +284,13 @@
       var src = null;
       state.projects.forEach(function (q) { if (q.id === String(x.project).toLowerCase()) src = q; });
       var base = src ? abs(src.url).replace(/[^/]*$/, "") : abs("/" + x.project + "/");
-      cdd.appendChild(el("span", { class: "prod" }, [
-        el("span", { "aria-hidden": "true", text: "←" }),
+      var is = inputState(x, now);
+      var age = is.time ? fmtAge((now - is.time) / 60000) : (is.mark === "red" ? t("nodata") : is.mark === "wait" ? t("loading") : t("notChecked"));
+      var limit = x.max_age_min ? " (" + t("upTo") + " " + x.max_age_min + " " + t("min") + ")" : "";
+      cdd.appendChild(el("span", { class: "prod", title: t("inputNote") }, [
+        el("span", { class: "mark " + is.mark, role: "img", "aria-label": t(is.mark === "wait" ? "loading" : is.mark === "gray" ? "notChecked" : is.mark) }),
         el("a", { href: base + x.path, target: "_blank", rel: "noopener", text: x.project + "/" + x.path }),
-        el("span", { class: "prod-age", text: x.max_age_min ? t("upTo") + " " + x.max_age_min + " " + t("min") : "" })
+        el("span", { class: "prod-age", text: age + limit })
       ]));
     });
     // embed.min_height_px from manifest.json; not on phone, where the frame follows the screen
