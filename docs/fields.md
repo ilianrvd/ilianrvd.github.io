@@ -151,7 +151,7 @@
    - MultiConvect: мрежа `LPI_CON_MAX`, `HTOP_CON` 0–48 ч; `t_2m`, `td_2m`, `u_10m`, `v_10m`, `clcl` f000–f030; 20 полета за LBSF f010–f070.
 
    Едни и същи файлове се свалят повече от веднъж: `lpi_con_max` (и трите), `tot_prec`, `rain_con`, `snow_con`, `u_10m`, `v_10m`, `vmax_10m` (airport-nowcast и nowcasting-public, и MultiConvect за LBSF), `t_2m`, `td_2m`, `clcl` (airport-nowcast и MultiConvect). Районите и сроковете се различават, затова един общ кеш би изисквал общ формат. ownership.md записва airport-nowcast като собственик, но само модулът е общ.
-2. **METAR на живо се тегли на три места:** airport-nowcast (AWC, прието изключение 26.11), nowcasting-public (AWC, собственик) и fog-model-bulgaria (OGIMET). fog-model-bulgaria не е в ownership.md.
+2. **METAR на живо се тегли на три места:** airport-nowcast (AWC), nowcasting-public (AWC) и fog-model-bulgaria (OGIMET). На 06.12.2026 Илиан реши собственикът да е airport-nowcast (ownership.md); останалите минават към неговия `obs/metar_latest.json` с отделни PR-и.
 3. **ICON-EU от Open-Meteo** се тегли от fog-model-bulgaria (профили, собственик), airport-nowcast (`route.html`, от браузъра), nowcasting-public (резерва за валежа) и fogNowcast (архив и корекция). Това са различни продукти и срокове, затова не е проблем, но е записано.
 
 ### Разминавания с ownership.md
