@@ -19,9 +19,9 @@
 |---|---|---|
 | nowcasting-public: кадри | `embed/data/frames.json` `generated_utc` | 90 мин |
 | nowcasting-public: радар за летищата | `embed/data/airports.json` `radar_time` | 60 мин |
-| nowcasting-public: METAR | `obs/metar_latest.json` `fetched_at` | 90 мин |
 | nowcasting-public: SYNOP | `obs/synop_latest.json` `fetched_at` | 3 ч |
 | airport-nowcast: таблица | `table.json` `created` | 100 мин |
+| airport-nowcast: METAR на живо | `obs/metar_latest.json` `fetched_at` (от 6.12 е на airport-nowcast, nowcasting-public го спря) | 90 мин |
 | airport-nowcast: архив | клон `archive-YYYY-MM` (на 1-во число и предишният) | 100 мин |
 | MultiConvect: публикуване | `manifest.json` `generated_at` | 12 ч |
 | MultiConvect: рън | `latest_points.json` `run` | 18 ч |
