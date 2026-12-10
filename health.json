@@ -1,6 +1,6 @@
 {
  "schema": "portal.health/1.0",
- "generated_at": "2026-12-10T07:31:27Z",
+ "generated_at": "2026-12-10T07:40:28Z",
  "source": "ilianrvd.github.io",
  "ok": true,
  "checks": [
@@ -9,8 +9,8 @@
    "project": "nowcasting-public",
    "name": "кадри (композит)",
    "where": "https://ilianrvd.github.io/nowcasting-public/embed/data/frames.json",
-   "time": "2026-12-10T07:27:51Z",
-   "age_min": 4,
+   "time": "2026-12-10T07:35:52Z",
+   "age_min": 5,
    "status": "ok",
    "detail": null
   },
@@ -19,8 +19,8 @@
    "project": "nowcasting-public",
    "name": "радар за летищата",
    "where": "https://ilianrvd.github.io/nowcasting-public/embed/data/airports.json",
-   "time": "2026-12-10T07:20:00Z",
-   "age_min": 11,
+   "time": "2026-12-10T07:30:00Z",
+   "age_min": 10,
    "status": "ok",
    "detail": null
   },
@@ -30,7 +30,7 @@
    "name": "SYNOP (последно теглене)",
    "where": "https://ilianrvd.github.io/nowcasting-public/obs/synop_latest.json",
    "time": "2026-12-10T06:47:47Z",
-   "age_min": 44,
+   "age_min": 53,
    "status": "ok",
    "detail": null
   },
@@ -40,7 +40,7 @@
    "name": "летищна таблица",
    "where": "https://ilianrvd.github.io/airport-nowcast/table.json",
    "time": "2026-12-10T07:28:25Z",
-   "age_min": 3,
+   "age_min": 12,
    "status": "ok",
    "detail": null
   },
@@ -50,7 +50,7 @@
    "name": "METAR на живо (последно теглене)",
    "where": "https://ilianrvd.github.io/airport-nowcast/obs/metar_latest.json",
    "time": "2026-12-10T07:28:17Z",
-   "age_min": 3,
+   "age_min": 12,
    "status": "ok",
    "detail": null
   },
@@ -60,7 +60,7 @@
    "name": "архив (клон на месеца)",
    "where": "ilianrvd/airport-nowcast@archive-2026-12",
    "time": "2026-12-10T07:29:16Z",
-   "age_min": 2,
+   "age_min": 11,
    "status": "ok",
    "detail": null
   },
@@ -69,8 +69,8 @@
    "project": "multiconvect",
    "name": "публикуване",
    "where": "https://ilianrvd.github.io/multiconvect/manifest.json",
-   "time": "2026-12-10T04:58:12Z",
-   "age_min": 153,
+   "time": "2026-12-10T07:39:56Z",
+   "age_min": 1,
    "status": "ok",
    "detail": null
   },
@@ -80,7 +80,7 @@
    "name": "рън на ICON-EU по точки",
    "where": "https://ilianrvd.github.io/multiconvect/latest_points.json",
    "time": "2026-12-10T00:00:00Z",
-   "age_min": 451,
+   "age_min": 460,
    "status": "ok",
    "detail": null
   },
@@ -90,7 +90,7 @@
    "name": "архив archive-points",
    "where": "ilianrvd/multiconvect@archive-points",
    "time": "2026-12-10T05:00:20Z",
-   "age_min": 151,
+   "age_min": 160,
    "status": "ok",
    "detail": null
   },
@@ -100,7 +100,7 @@
    "name": "нощна прогноза",
    "where": "https://ilianrvd.github.io/fog-model-bulgaria/data/fog.json",
    "time": "2026-12-10T07:28:31Z",
-   "age_min": 3,
+   "age_min": 12,
    "status": "ok",
    "detail": null
   },
@@ -109,8 +109,8 @@
    "project": "fognowcast",
    "name": "станции на НТУ",
    "where": "https://ilianrvd.github.io/fogNowcast/obs/ntu_latest.json",
-   "time": "2026-12-10T07:20:30Z",
-   "age_min": 11,
+   "time": "2026-12-10T07:35:23Z",
+   "age_min": 5,
    "status": "ok",
    "detail": null
   },
@@ -119,8 +119,8 @@
    "project": "fognowcast",
    "name": "fog_points",
    "where": "https://ilianrvd.github.io/fogNowcast/fog/fog_points.json",
-   "time": "2026-12-10T07:20:33Z",
-   "age_min": 11,
+   "time": "2026-12-10T07:35:26Z",
+   "age_min": 5,
    "status": "ok",
    "detail": null
   },
@@ -130,7 +130,7 @@
    "name": "архив archive-metar",
    "where": "ilianrvd/fogNowcast@archive-metar",
    "time": "2026-12-10T07:29:24Z",
-   "age_min": 2,
+   "age_min": 11,
    "status": "ok",
    "detail": null
   }
