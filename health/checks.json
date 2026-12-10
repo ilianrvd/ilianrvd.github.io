@@ -28,10 +28,19 @@
    "url": "/fog-model-bulgaria/data/fog.json", "field": "created",
    "daily": {"after_utc": "18:00", "deadline_utc": "20:30"}, "errors_in": "airports"},
   {"id": "fognowcast/ntu", "project": "fognowcast", "name": "станции на НТУ",
-   "url": "/fogNowcast/obs/ntu_latest.json", "field": "generated_at", "max_age_min": 45},
+   "url": "/fogNowcast/obs/ntu_latest.json", "field": "generated_at", "max_age_min": 45,
+   "min_count": {"list": "stations", "min": 50},
+   "max_flag_share": {"list": "stations", "flags": "qc.flags",
+                      "max": {"late": 0.5, "fallback_unknown": 0.5, "t_frozen": 0.2}}},
+  {"id": "fognowcast/ntu-request", "project": "fognowcast", "name": "последна заявка към НТУ",
+   "url": "/fogNowcast/obs/ntu_fetch_state.json", "field": "last_request_at", "max_age_min": 45},
   {"id": "fognowcast/fog-points", "project": "fognowcast", "name": "fog_points",
    "url": "/fogNowcast/fog/fog_points.json", "field": "generated_at", "max_age_min": 45},
   {"id": "fognowcast/archive-metar", "project": "fognowcast", "name": "архив archive-metar",
-   "branch": {"repo": "ilianrvd/fogNowcast", "name": "archive-metar"}, "max_age_min": 1800}
+   "branch": {"repo": "ilianrvd/fogNowcast", "name": "archive-metar"}, "max_age_min": 1800},
+  {"id": "fognowcast/archive-live", "project": "fognowcast", "name": "архив archive-live",
+   "branch": {"repo": "ilianrvd/fogNowcast", "name": "archive-live"}, "max_age_min": 60},
+  {"id": "fognowcast/archive-fallback", "project": "fognowcast", "name": "архив archive-fallback",
+   "branch": {"repo": "ilianrvd/fogNowcast", "name": "archive-fallback"}, "max_age_min": 60}
  ]
 }

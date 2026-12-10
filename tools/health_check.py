@@ -83,6 +83,31 @@ def branch_names(pattern, now):
     return [pattern.replace("{YYYY-MM}", now.strftime("%Y-%m")), pattern.replace("{YYYY-MM}", prev.strftime("%Y-%m"))]
 
 
+def content_problems(check, data):
+    """Content checks on a fresh file. min_count: {"list", "min"} - too few items in the list.
+    max_flag_share: {"list", "flags", "max": {flag: share}} - too many items carrying a flag; "flags" is a
+    dotted path inside each item (e.g. "qc.flags")."""
+    out = []
+    mc = check.get("min_count")
+    if mc:
+        n = len(data.get(mc["list"]) or [])
+        if n < mc["min"]:
+            out.append(f"само {n} в {mc['list']}, праг {mc['min']}")
+    fs = check.get("max_flag_share")
+    if fs:
+        items = data.get(fs["list"]) or []
+        for flag, lim in fs["max"].items():
+            n = 0
+            for it in items:
+                v = it
+                for k in fs["flags"].split("."):
+                    v = v.get(k) if isinstance(v, dict) else None
+                n += flag in (v or [])
+            if items and n / len(items) > lim:
+                out.append(f"{n} от {len(items)} с флаг {flag}, праг {round(lim * 100)} %")
+    return out
+
+
 def evaluate(check, now, get, base):
     """-> dict(status, time, age_min, detail). get(url, api) returns parsed JSON or raises."""
     r = {"id": check["id"], "project": check["project"], "name": check["name"]}
@@ -118,6 +143,10 @@ def evaluate(check, now, get, base):
     else:
         bad = age > check["max_age_min"]
         detail = f"на {age} мин, праг {check['max_age_min']} мин" if bad else None
+    if not bad:
+        content = content_problems(check, data)
+        if content:
+            bad, detail = True, "; ".join(content)
     errs = []
     if not bad and check.get("errors_in"):
         errs = sorted(k for k, v in (data.get(check["errors_in"]) or {}).items()

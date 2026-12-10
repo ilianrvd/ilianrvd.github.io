@@ -1,6 +1,6 @@
 # Проверка на час (`health.json`)
 
-Всеки час (`.github/workflows/health.yml`, :23 UTC, вграденият cron на GitHub) порталът проверява колко са стари данните на петте проекта. Праговете са приети от Илиан на 29.11.2026 и са в [`health/checks.json`](../health/checks.json).
+Всеки час (`.github/workflows/health.yml`, в :40 от cron-job.org; вграденият cron на GitHub в :23 UTC е резерва) порталът проверява колко са стари данните на петте проекта. Праговете са приети от Илиан на 29.11.2026 и са в [`health/checks.json`](../health/checks.json).
 
 Личен проект, не е официален продукт на сертифициран доставчик.
 
@@ -12,6 +12,9 @@
 - `max_age_min`: проблем, ако сега минус времето в полето е повече от прага.
 - `daily` (fog-model-bulgaria): след `deadline_utc` (20:30 UTC) времето трябва да е от днес след `after_utc` (18:00 UTC). Преди това стига вчерашното.
 - `errors_in`: проблем и когато някое летище в този обект има `error`.
+- `min_count`: проблем, ако в списъка `list` има по-малко от `min` елемента (само ако файлът е пресен).
+- `max_flag_share`: проблем, ако делът на елементите от `list` с даден флаг (по пътя `flags` в елемента, например `qc.flags`) е над прага (само ако файлът е пресен).
+- От 10.12.2026 тук са и проверките, които досега правеше отделната `health.yml` във fogNowcast (решение на Илиан за общ контрол).
 
 ## Какво се проверява
 
@@ -27,9 +30,12 @@
 | MultiConvect: рън | `latest_points.json` `run` | 18 ч |
 | MultiConvect: архив | клон `archive-points` | 13 ч |
 | fog-model-bulgaria | `data/fog.json` `created`, грешки по летища | нов до 20:30 UTC |
-| fogNowcast: НТУ | `obs/ntu_latest.json` `generated_at` | 45 мин |
+| fogNowcast: НТУ | `obs/ntu_latest.json` `generated_at`; поне 50 станции; `qc.flags`: `late` и `fallback_unknown` до 50 %, `t_frozen` до 20 % | 45 мин |
+| fogNowcast: последна заявка към НТУ | `obs/ntu_fetch_state.json` `last_request_at` (тръгват ли изпълненията, дори без нови данни) | 45 мин |
 | fogNowcast: fog_points | `fog/fog_points.json` `generated_at` | 45 мин |
 | fogNowcast: архив METAR | клон `archive-metar` | 30 ч |
+| fogNowcast: архив на живо | клон `archive-live` | 60 мин |
+| fogNowcast: архив резерва | клон `archive-fallback` | 60 мин |
 
 `generated_at` на METAR и SYNOP в nowcasting-public е времето на пуска, дори когато съобщенията са от кеша. Затова се гледа `fetched_at`.
 

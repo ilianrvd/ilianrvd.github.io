@@ -135,3 +135,22 @@ def test_write_state(tmp_path):
     assert doc["ok"] is False
     line = (tmp_path / "history" / "2026-11.jsonl").read_text().strip()
     assert '"problems": ["b"]' in line
+
+
+def test_content_checks_on_fresh_file():
+    c = {"id": "x", "project": "p", "name": "n", "url": "/f.json", "field": "generated_at", "max_age_min": 45,
+         "min_count": {"list": "stations", "min": 3},
+         "max_flag_share": {"list": "stations", "flags": "qc.flags", "max": {"late": 0.5, "t_frozen": 0.2}}}
+    t = "2026-11-29T19:00:00Z"
+    st = lambda *fl: {"qc": {"flags": list(fl)}}
+    ok = {"generated_at": t, "stations": [st(), st("late"), st(), st(), {"qc": None}]}
+    assert H.evaluate(c, NOW, getter({BASE + "/f.json": ok}), BASE)["status"] == "ok"
+    few = {"generated_at": t, "stations": [st(), st()]}
+    r = H.evaluate(c, NOW, getter({BASE + "/f.json": few}), BASE)
+    assert r["status"] == "problem" and "само 2" in r["detail"]
+    frozen = {"generated_at": t, "stations": [st("t_frozen"), st(), st(), st()]}
+    r = H.evaluate(c, NOW, getter({BASE + "/f.json": frozen}), BASE)
+    assert r["status"] == "problem" and "t_frozen" in r["detail"] and "late" not in r["detail"]
+    stale = {"generated_at": "2026-11-29T17:00:00Z", "stations": []}
+    r = H.evaluate(c, NOW, getter({BASE + "/f.json": stale}), BASE)
+    assert r["status"] == "problem" and "мин" in r["detail"]          # age reported first
