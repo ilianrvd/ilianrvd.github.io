@@ -7,6 +7,7 @@
   var REFRESH_MS = 60 * 1000;    // re-read manifests every minute
   var MAX_FAILS = 3;              // consecutive failed reads before "No data" (keeps the last good time meanwhile)
   var LS_LANG = "portal.lang";   // same origin for all projects: prefix every key
+  var LS_NOSLEEP = "portal.nosleep";
 
   var I18N = {
     bg: {
@@ -21,6 +22,8 @@
       next: "следващо около", gated: "Страницата има парола.", live: "при всяко отваряне", liveNote: "Изгледът се смята в браузъра; свежестта е на летищната таблица.", noEmbed: "Проектът още няма страница.",
       noEmbedSub: "Засега се публикуват само данни. Файловете са в подробностите за проекта.", fromFallback: "без manifest.json, времето е от", dataTime: "данни за", consumes: "Зависи от", upTo: "до",
       notConfirmed: "не е потвърдено", inputOld: "стар вход", inputsOld: "Стари входове", notChecked: "не се проверява",
+      noSleep: "Не заспивай", noSleepOn: "Екранът няма да заспи, докато порталът е отворен отпред. Натисни, за да спреш.",
+      noSleepOff: "Пази екрана буден, докато порталът е отворен", noSleepFail: "Браузърът не разреши екранът да остане буден",
       inputNote: "Възрастта е по data_time от manifest.json на проекта източник (по generated_at, ако няма data_time или това е рънът на модела)."
     },
     en: {
@@ -35,6 +38,8 @@
       next: "next around", gated: "This page has a password.", live: "on every opening", liveNote: "This view is computed in the browser; freshness is that of the airport table.", noEmbed: "This project has no page yet.",
       noEmbedSub: "Only data is published for now. The files are listed in the project details.", fromFallback: "no manifest.json, time taken from", dataTime: "data for", consumes: "Depends on", upTo: "up to",
       notConfirmed: "not confirmed", inputOld: "stale input", inputsOld: "Stale inputs", notChecked: "not checked",
+      noSleep: "Keep awake", noSleepOn: "The screen will not sleep while the portal is in front. Press to stop.",
+      noSleepOff: "Keep the screen awake while the portal is open", noSleepFail: "The browser did not allow keeping the screen awake",
       inputNote: "Age from data_time in the source project's manifest.json (generated_at if there is none or it is the model run)."
     }
   };
@@ -379,10 +384,58 @@
     if (d) d.open = !isPhone();
   }
 
+  /* Keep the screen awake (Screen Wake Lock API). The browser drops the lock whenever the
+     tab is hidden, so it is asked for again when the page comes back to the front. */
+  var noSleep = { want: false, lock: null, failed: false };
+  function noSleepSupported() { return !!(navigator.wakeLock && navigator.wakeLock.request); }
+  function renderNoSleep() {
+    var b = document.getElementById("nosleep");
+    if (!b) return;
+    var on = noSleep.want && !!noSleep.lock;
+    b.setAttribute("aria-pressed", String(noSleep.want));
+    b.title = noSleep.failed ? t("noSleepFail") : (on ? t("noSleepOn") : t("noSleepOff"));
+    b.setAttribute("aria-label", b.title);
+  }
+  function acquireNoSleep() {
+    if (!noSleep.want || noSleep.lock || document.visibilityState !== "visible") return;
+    navigator.wakeLock.request("screen").then(function (lock) {
+      noSleep.failed = false;
+      if (!noSleep.want) { lock.release(); return; }
+      noSleep.lock = lock;
+      lock.addEventListener("release", function () { noSleep.lock = null; renderNoSleep(); });
+      renderNoSleep();
+    }, function () { noSleep.failed = true; renderNoSleep(); });
+  }
+  function setNoSleep(want) {
+    noSleep.want = want;
+    try { localStorage.setItem(LS_NOSLEEP, want ? "1" : "0"); } catch (e) { /* private mode */ }
+    if (want) acquireNoSleep();
+    else if (noSleep.lock) { noSleep.lock.release(); noSleep.lock = null; }
+    noSleep.failed = false;
+    renderNoSleep();
+  }
+  function initNoSleep() {
+    var b = document.getElementById("nosleep");
+    if (!b || !noSleepSupported()) return;
+    b.hidden = false;
+    b.addEventListener("click", function () { setNoSleep(!noSleep.want); });
+    document.addEventListener("visibilitychange", acquireNoSleep);
+    var saved = null;
+    try { saved = localStorage.getItem(LS_NOSLEEP); } catch (e) { /* ignore */ }
+    noSleep.want = saved === "1";
+    // some browsers allow the lock only after a user gesture: retry on the first tap
+    if (noSleep.want) {
+      acquireNoSleep();
+      document.addEventListener("pointerdown", acquireNoSleep, { once: true });
+    }
+    renderNoSleep();
+  }
+
   function setLang(l) {
     state.lang = I18N[l] ? l : "bg";
     try { localStorage.setItem(LS_LANG, state.lang); } catch (e) { /* private mode */ }
     renderChrome();
+    renderNoSleep();
     render();
   }
 
@@ -395,6 +448,7 @@
       b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); });
     });
     renderChrome();
+    initNoSleep();
     syncDetails();
     if (PHONE) {
       if (PHONE.addEventListener) PHONE.addEventListener("change", syncDetails);
