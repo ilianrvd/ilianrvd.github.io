@@ -58,6 +58,9 @@ a { color: var(--link); }
 .lang { display: flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
 .lang button { min-height: 36px; min-width: 48px; border: 0; background: var(--panel); color: var(--text); font: 600 14px var(--font); cursor: pointer; }
 .lang button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.nosleep { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); color: var(--text-2); font: 600 13px var(--font); cursor: pointer; white-space: nowrap; }
+.nosleep[hidden] { display: none; }
+.nosleep[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
 .layout { flex: 1; width: 100%; max-width: 2560px; margin: 0 auto; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 .tiles { flex: 1 1 240px; max-width: 300px; display: flex; flex-direction: column; gap: 8px; }
@@ -131,6 +134,8 @@ a { color: var(--link); }
   .top-in { flex-wrap: nowrap; }
   .top-right { gap: 10px; }
   .clock { font-size: 12px; }
+  .nosleep { min-width: 40px; padding: 0 8px; justify-content: center; }
+  .nosleep-txt { display: none; }
   .layout { padding: 10px 16px 16px; gap: 10px; }
 
   /* tiles become one sliding row of chips */
