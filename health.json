@@ -1,6 +1,6 @@
 {
  "schema": "portal.health/1.0",
- "generated_at": "2026-12-16T06:40:27Z",
+ "generated_at": "2026-12-16T06:40:42Z",
  "source": "ilianrvd.github.io",
  "ok": true,
  "checks": [
@@ -20,7 +20,7 @@
    "name": "радар за летищата",
    "where": "https://ilianrvd.github.io/nowcasting-public/embed/data/airports.json",
    "time": "2026-12-16T06:20:00Z",
-   "age_min": 20,
+   "age_min": 21,
    "status": "ok",
    "detail": null
   },
@@ -30,7 +30,7 @@
    "name": "SYNOP (последно теглене)",
    "where": "https://ilianrvd.github.io/nowcasting-public/obs/synop_latest.json",
    "time": "2026-12-16T05:48:02Z",
-   "age_min": 52,
+   "age_min": 53,
    "status": "ok",
    "detail": null
   },
@@ -80,7 +80,7 @@
    "name": "рън на ICON-EU по точки",
    "where": "https://ilianrvd.github.io/multiconvect/latest_points.json",
    "time": "2026-12-16T00:00:00Z",
-   "age_min": 400,
+   "age_min": 401,
    "status": "ok",
    "detail": null
   },
