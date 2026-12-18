@@ -356,8 +356,15 @@
     render();
   }
 
+  // visit counter (GoatCounter): one event per project opened from a tile
+  function countProject(id) {
+    var gc = window.goatcounter;
+    if (!gc || typeof gc.count !== "function") return;
+    try { gc.count({ path: "project-" + id, title: id, event: true }); } catch (e) { /* counter must never break the portal */ }
+  }
+
   function select(id) {
-    if (id !== state.sel) state.view = null;
+    if (id !== state.sel) { state.view = null; countProject(id); }
     state.sel = id;
     writeHash();
     render();

@@ -23,6 +23,7 @@
 - Ако проектът има няколко страници (напр. airport-nowcast: летищната таблица и `route.html`), те се описват в `views` на регистъра: `id`, `path` (спрямо `embed`), `short`, `description`, `sources`, `files`, и `live: true`, когато страницата смята в браузъра. Порталът вижда коя страница е отворена във вградения изглед и показва нейните подробности; адресът става `#p=<проект>&v=<изглед>`.
 - Свежестта е по `cadence_min` (вж. [`site/about.html`](site/about.html)).
 - Всеки час `.github/workflows/health.yml` проверява свежестта на данните по праговете в `health/checks.json`, пише резултата в клон `health` и отваря issue при проблем (вж. [`docs/health.md`](docs/health.md)).
+- Посещенията се броят с GoatCounter (https://ilianm.goatcounter.com, без бисквитки). Скриптът е в `index.html` и `about.html`; при избор на плочка `portal.js` праща събитие `project-<id>`.
 - Ключовете в `localStorage` започват с `portal.`, защото всички проекти са на един адрес и делят хранилището.
 
 ## Нов проект
